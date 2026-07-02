@@ -39,6 +39,12 @@ def build_parser() -> argparse.ArgumentParser:
     put_cmd.add_argument("text")
     put_cmd.add_argument("--vector", required=True, help="comma separated floats")
     put_cmd.add_argument("--model", default="default")
+
+    sub.add_parser("stats", help="entry counts and the oldest timestamp")
+
+    prune_cmd = sub.add_parser("prune", help="drop entries by age or by count")
+    prune_cmd.add_argument("--older-than", type=float, default=None, help="seconds since creation")
+    prune_cmd.add_argument("--max-entries", type=int, default=None, help="keep the N newest entries")
     return parser
 
 
@@ -70,7 +76,21 @@ def cmd_put(cache: VectorCache, args: argparse.Namespace) -> int:
     return 0
 
 
-HANDLERS = {"get": cmd_get, "put": cmd_put}
+def cmd_stats(cache: VectorCache, args: argparse.Namespace) -> int:
+    print(json.dumps(cache.stats(), sort_keys=True))
+    return 0
+
+
+def cmd_prune(cache: VectorCache, args: argparse.Namespace) -> int:
+    if args.older_than is None and args.max_entries is None:
+        print("prune needs --older-than or --max-entries", file=sys.stderr)
+        return 2
+    removed = cache.prune(older_than=args.older_than, max_entries=args.max_entries)
+    print(json.dumps({"removed": removed}, sort_keys=True))
+    return 0
+
+
+HANDLERS = {"get": cmd_get, "put": cmd_put, "stats": cmd_stats, "prune": cmd_prune}
 
 
 def main(argv=None) -> int:
