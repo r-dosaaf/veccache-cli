@@ -59,6 +59,18 @@ class CacheTest(unittest.TestCase):
         self.assertEqual(self.cache.prune(max_entries=2), 2)
         self.assertEqual(self.cache.stats()["entries"], 2)
 
+    def test_prune_by_age(self):
+        self.cache.put("ancient", (1.0,), created_at=10.0)
+        self.cache.put("recent", (2.0,), created_at=4102444800.0)
+        self.assertEqual(self.cache.prune(older_than=3600), 1)
+        self.assertIsNone(self.cache.get("ancient"))
+        self.assertIsNotNone(self.cache.get("recent"))
+
+    def test_empty_vector_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.cache.put("no numbers", ())
+        self.assertEqual(self.cache.stats()["entries"], 0)
+
     def test_delete(self):
         self.cache.put("gone", (0.1,))
         self.assertTrue(self.cache.delete("gone"))
