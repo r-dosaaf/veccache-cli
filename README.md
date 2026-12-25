@@ -79,7 +79,9 @@ No dependencies outside the standard library. Python 3.10 or newer.
 
 ## Limits
 
-There is no eviction policy beyond `prune`, no locking beyond what SQLite
-already provides, and no notion of vector freshness: if the upstream model
-changes, delete the row or bump `--model`. Released under the MIT license;
-see LICENSE for the full text.
+`prune --max-entries N` keeps the N rows with the largest `created_at`, and a
+repeated `put` refreshes that timestamp, so frequently refreshed text is the
+last thing dropped. There is no eviction beyond `prune` and no locking beyond
+what SQLite already provides. There is also no notion of vector freshness: if
+the upstream model changes, delete the row or bump `--model`, because the
+model name is part of the key. Released under the MIT license; see LICENSE.
